@@ -1,8 +1,8 @@
--- 22
+-- 23
 local t = peripheral.find('BigReactors-Turbine')
 local state = {}
 local socket = nil
-local active = {'shutdown', 'stop', 'coast', 'online'}
+local active = {'shutdown', 'freeze', 'stop', 'coast', 'online'}
 local actFlow = nil
 local targetFlow = 0
 local e_stop = false
@@ -50,6 +50,7 @@ function init()
         flow = 0
       }},
       active = 1,
+      group = nil,
       level = 1,
       cursor = 1
     }
@@ -87,7 +88,7 @@ function sendMethods()
         sendMethods()
       end
     }, {
-      type = 'radio',
+      type = 'dropdown',
       key = 'state',
       name = 'Power',
       options = active,
@@ -228,6 +229,9 @@ function keyListener()
         if not socket.isConnected() then
           socket.connect('turbine', true)
           sendMethods()
+          if state.group then
+            socket.group(state.group)
+          end
         else
           socket.disconnect()
         end
@@ -311,6 +315,10 @@ function displayInfo()
   if socket then
     if socket.isConnected() then
       term.write('Websocket ID: ' .. (socket.id() or ''))
+      term.setCursorPos(26, 9)
+      if state.group then
+        term.write('Socket Group: ' .. state.group)
+      end
     else
       term.write('Websocket available')
       term.setCursorPos(26, 9)
@@ -365,11 +373,15 @@ function control()
       targetFlow = 0
       t.setInductorEngaged(true)
     end
-    if state.active == 2 then -- Stop mode (no output)
+    if state.active == 2 then -- Freeze mode (no input or output)
+      t.setInductorEngaged(false)
+      targetFlow = 0
+    end
+    if state.active == 3 then -- Stop mode (no output, maintain RPM)
       t.setInductorEngaged(false)
       targetFlow = flowCalc(0, targetRPM, rpm)
     end
-    if state.active == 3 then -- Coast mode (idle and output)
+    if state.active == 4 then -- Coast mode (idle and output)
       targetFlow = flowCalc(0, targetRPM, rpm)
 
       if rpm < (targetRPM - 1) then
@@ -380,7 +392,7 @@ function control()
       end
     end
 
-    if state.active == 4 then -- Online mode
+    if state.active == 5 then -- Online mode
       targetFlow = flowCalc(state.target[state.level].flow, targetRPM, rpm)
 
       if rpm < (targetRPM - 1) then
