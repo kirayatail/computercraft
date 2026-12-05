@@ -1,4 +1,4 @@
--- 24
+-- 25
 local t = peripheral.find('BigReactors-Turbine')
 local state = {}
 local socket = nil
@@ -135,9 +135,6 @@ function sendMethods()
         return value
       end
     }})
-    if state.group then
-      socket.group(state.group)
-    end
   end
 end
 
@@ -230,8 +227,11 @@ function keyListener()
       end
       if key == keys.enter and socket then
         if not socket.isConnected() then
-          socket.connect('turbine', true)
           sendMethods()
+          if state.group then
+            socket.group(state.group)
+          end
+          socket.connect('turbine', true)
         else
           socket.disconnect()
         end
