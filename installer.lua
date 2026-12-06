@@ -1,4 +1,4 @@
---13
+--14
 local url = 'https://raw.githubusercontent.com/kirayatail/computercraft/master/'
 local Term = nil
 local Tbl = nil
@@ -196,11 +196,17 @@ end
 function keyListener()
   while true do
     local event, key = os.pullEvent('key')
-    if key == keys.up and cursor > 1 then
+    if key == keys.up then
       cursor = cursor - 1
+      if cursor < 1 then
+        cursor = table.getn(fileList)
+      end
     end
-    if key == keys.down and cursor < table.getn(fileList) then
+    if key == keys.down then
       cursor = cursor + 1
+      if cursor > table.getn(fileList) then
+        cursor = 1
+      end
     end
     if key == keys.i or key == keys.enter then
       install(cursor)
