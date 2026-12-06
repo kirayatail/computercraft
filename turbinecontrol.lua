@@ -1,4 +1,4 @@
--- 25
+-- 26
 local t = peripheral.find('BigReactors-Turbine')
 local state = {}
 local socket = nil
@@ -406,12 +406,12 @@ function control()
     -- Emergency stop sets the stop level, building RPM instead of RF
     if t.getEnergyStored() > e_stopLimit then
       e_stop = true
-      setPower(2)
+      setPower(3)
     end
     -- Switch to coast to bleed off RF
     if e_stop and t.getEnergyStored() == 0 then
       e_stop = false
-      setPower(3)
+      setPower(4)
     end
 
     display()
