@@ -57,7 +57,7 @@ if (allCorrect) {
             : newList.concat([oldFile]);
         }, newFiles)
         .sort((a, b) => (a.name > b.name ? 1 : a.name < b.name ? -1 : 0))
-    )
+    ).replaceAll(/},/g, "},\n")
   );
   execSync("git add list.json ");
   process.exit(0);

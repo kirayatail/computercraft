@@ -1,8 +1,10 @@
---14
+--15
 local url = 'https://raw.githubusercontent.com/kirayatail/computercraft/master/'
 local Term = nil
 local Tbl = nil
 local fileList = {}
+local currentFileList = {}
+local currentPath = ''
 local offset = 0
 local cursor = 1
 local width, height = term.getSize()
@@ -29,16 +31,69 @@ function refresh()
   end
 end
 
+function updateCurrentFileList()
+  currentFileList = {}
+  if currentPath ~= '' then
+    currentFileList[#currentFileList + 1] = {name = '../', type = 'dir'}
+  end
+  for i,entry in pairs(fileList) do
+    if string.sub(entry.name, 1, #currentPath) == currentPath then
+      local rest = string.sub(entry.name, #currentPath + 1)
+      local slash = string.find(rest, '/')
+      local item = {}
+      for k,v in pairs(entry) do
+        item[k] = v
+      end
+      if slash then
+        local dirName = string.sub(rest, 1, slash)
+        if Tbl.find(currentFileList, function (v) return v.name == dirName end) == nil then
+          item.name = dirName
+          item.type = 'dir'
+          currentFileList[#currentFileList + 1] = item
+        end
+      else
+        item.name = rest
+        item.type = 'file'
+        currentFileList[#currentFileList + 1] = item
+      end
+    end
+  end
+end
+
+function navigateTo(path)
+  if path == '../' then
+    local slash = string.find(currentPath, '[^/]*/$');
+    path = string.sub(currentPath, 1, slash-1);
+  else 
+    path = currentPath..path;
+  end
+  currentPath = path;
+  updateCurrentFileList();
+  cursor = 1;
+  offset = 0;
+  display();
+end
+
+function handleEnter(index)
+  local record = currentFileList[index]
+  if record.type == 'dir' then
+    navigateTo(record.name)
+  else
+    install(index)
+  end
+end
+
 function install(index)
-  local record = fileList[index]
+  local record = currentFileList[index]
+  local path = currentPath..record.name
   if record.localVersion then
     if record.version == record.localVersion then
       return
     end
-    fs.delete(record.name)
+    fs.delete(path)
   end
-  local res = http.get(url..record.name, nil, true).readAll()
-  local file = fs.open(record.name, 'wb')
+  local res = http.get(url..path, nil, true).readAll()
+  local file = fs.open(path, 'wb')
   file.write(res)
   file.close()
   refresh()
@@ -53,12 +108,13 @@ function installByName(path)
 end
 
 function remove(index)
-  local record = fileList[index]
-  if record.localVersion and fs.exists(record.name) then
-    if record.name == getStartup() then
+  local record = currentFileList[index]
+  local path = currentPath..record.name
+  if record.localVersion and fs.exists(path) then
+    if path == getStartup() then
       toggleStartup(index)
     end
-    fs.delete(record.name)
+    fs.delete(path)
   end
   refresh()
 end
@@ -73,6 +129,7 @@ function update()
 end
 
 function display()
+  updateCurrentFileList()
   if pocket then 
     updateOffset(8)
     displayPocket()
@@ -102,7 +159,7 @@ function getStartup()
 end
 
 function toggleStartup(index)
-  local filename = fileList[index].name  
+  local filename = currentPath..currentFileList[index].name  
   if filename ~= getStartup() then
     setStartup(index, true)
   else
@@ -111,13 +168,13 @@ function toggleStartup(index)
 end
 
 function setStartup(index, enable)
-  local record = fileList[index]
+  local record = currentFileList[index]
   local command = ""
   if enable then
     if not record.localVersion then
       install(index)
     end
-    command = "shell.run('"..record.name.."')"
+    command = "shell.run('"..currentPath..record.name.."')"
   end
   local file = fs.open('startup.lua', 'w')
   file.write(command)
@@ -137,8 +194,8 @@ function displayPocket()
     if line == cursor - offset then
       Term.out('>', line * 2 + 1, 1)
     end
-    if (line + offset <= table.getn(fileList)) then
-      local file = fileList[line + offset]
+    if (line + offset <= table.getn(currentFileList)) then
+      local file = currentFileList[line + offset]
       if file == startupFile then
         Term.out('*', line * 2 + 1, 2)
       end
@@ -173,19 +230,21 @@ function displayStandard()
     if (line == cursor - offset) then
       Term.out('>', line + 2, 1)
     end
-    if (line + offset <= table.getn(fileList)) then
-      local file = fileList[line + offset]
-      if file.name == startupFile then
+    if (line + offset <= table.getn(currentFileList)) then
+      local file = currentFileList[line + offset]
+      if currentPath..file.name == startupFile then
         Term.out('*', line + 2, 2)
       end
       Term.out(file.name, line + 2, 4)
-      Term.out(string.format("%d", file.version), line + 2, 30)
-      if file.localVersion then
-        Term.out(string.format("%d", file.localVersion), line + 2, 40)
+      if file.type ~= 'dir' then
+        Term.out(string.format("%d", file.version), line + 2, 30)
+        if file.localVersion then
+          Term.out(string.format("%d", file.localVersion), line + 2, 40)
+        end
       end
     end
   end
-  
+  Term.out(currentPath, height-1, 4)
   Term.initial('install  ', 'f', '0', height, 4)
   Term.initial('autostart  ', 'f', '0')
   Term.initial('remove  ', 'f', '0')
@@ -199,17 +258,17 @@ function keyListener()
     if key == keys.up then
       cursor = cursor - 1
       if cursor < 1 then
-        cursor = table.getn(fileList)
+        cursor = table.getn(currentFileList)
       end
     end
     if key == keys.down then
       cursor = cursor + 1
-      if cursor > table.getn(fileList) then
+      if cursor > table.getn(currentFileList) then
         cursor = 1
       end
     end
     if key == keys.i or key == keys.enter then
-      install(cursor)
+      handleEnter(cursor)
     end
     if key == keys.u then
       update()
