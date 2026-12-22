@@ -1,5 +1,5 @@
--- 11
-local version = 10
+-- 12
+local version = 12
 local Table = nil
 local socket = nil
 local config = {
@@ -58,6 +58,12 @@ local itemList = {{
   stackSize = 64,
   code = 'ic2:resource',
   dmg = 4
+}, {
+  name = 'Tome of Alkahestry',
+  stackSize = 1,
+  code = 'xreliquary:',
+  dmg = 4,
+  nbt = '{enabled:1b}'
 }}
 
 local function init()
@@ -140,11 +146,11 @@ local function sendMethods()
         local count = config.selectedAmount
         while count >= 1 do
           print('Giving ' .. config.playername .. ' ' .. count .. ' ' .. item.name)
-          if count > 64 then
-            commands.give(config.playername, item.code, 64, item.dmg)
-            count = count - 64
+          if count > item.stackSize then
+            commands.give(config.playername, item.code, item.stackSize, item.dmg, item.nbt)
+            count = count - item.stackSize
           else
-            commands.give(config.playername, item.code, count, item.dmg)
+            commands.give(config.playername, item.code, count, item.dmg, item.nbt)
             count = 0
           end
         end
