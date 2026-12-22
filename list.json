@@ -3,7 +3,7 @@
 {"name":"door.lua","version":2},
 {"name":"installer.lua","version":15},
 {"name":"inventory-analog.lua","version":4},
-{"name":"item-gift.lua","version":12},
+{"name":"item-gift.lua","version":13},
 {"name":"item-relay.lua","version":3},
 {"name":"lib/button.lua","version":2},
 {"name":"lib/table.lua","version":4},

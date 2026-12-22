@@ -1,5 +1,5 @@
--- 12
-local version = 12
+-- 13
+local version = 13
 local Table = nil
 local socket = nil
 local config = {
@@ -61,7 +61,7 @@ local itemList = {{
 }, {
   name = 'Tome of Alkahestry',
   stackSize = 1,
-  code = 'xreliquary:',
+  code = 'xreliquary:alkahestry_tome',
   dmg = 4,
   nbt = '{enabled:1b}'
 }}
